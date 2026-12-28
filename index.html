@@ -22,24 +22,22 @@ details{margin-top:6px}details ol{margin:6px 0 0 0}
 @media print{body{background:#fff}header,.bar,main>.step:not(#preview),#preview h2,#preview .tools,#preview p{display:none!important}
  main{padding:0;max-width:none}#preview{box-shadow:none;padding:0;margin:0;border-radius:0}#pages{display:block}
  #pages .pg{border:0;box-shadow:none;break-after:page;width:auto;aspect-ratio:auto}#pages .pg.port{page:port;width:210mm;height:297mm}#pages .pg.land{page:land;width:297mm;height:210mm}}
-.warn{background:#fff4e5;border:2px solid #f0a020;border-radius:10px;padding:.6em .9em;color:#5a3a00}.warn ul{margin:.4em 0 0 1.2em}.tag{font-size:11px;background:#fff7d6;border-radius:6px;padding:1px 6px;margin-left:4px;color:#7a5b00}
+.how{background:#f3f6ff;border-radius:10px;padding:.6em .9em;margin-top:.6em}.how ol{margin:.3em 0 0 1.3em}.warn{background:#fff4e5;border:2px solid #f0a020;border-radius:10px;padding:.6em .9em;color:#5a3a00}.warn ul{margin:.4em 0 0 1.2em}.tag{font-size:11px;background:#fff7d6;border-radius:6px;padding:1px 6px;margin-left:4px;color:#7a5b00}
 </style></head><body>
 <header><h1>🎡 Snurra utskriftshanterare</h1><p>Välj språk och uppgifter, så sätts allt ihop till en enda PDF som du skriver ut på en gång. Fungerar i webbläsaren på PC, Mac och Chromebook.</p></header>
 <main>
 <div class="step"><h2><span class="n">1</span>Hämta Snurra-filerna</h2>
-<p class="muted">Välj ditt språk – som mapp, filer eller det du laddat ner från driven. Filerna läses bara här i din webbläsare, inget skickas någonstans. Du kan lägga till fler språk efter hand.</p>
+<p class="muted">Välj zip-filen för ditt språk som du laddat ner från driven. Filerna läses bara här i din webbläsare, inget skickas någonstans. Du kan lägga till fler språk efter hand.</p>
 <div class="tools"><label class="pick">📄 Välj filer<input type="file" id="files" accept=".pdf,.zip,application/pdf,application/zip" multiple hidden></label>
 <label class="pick">📁 Välj mapp<input type="file" id="dir" webkitdirectory directory multiple hidden></label>
 <button id="clear">Börja om</button></div>
-<div id="drop">… eller dra och släpp det du laddat ner hit</div>
-<details class="muted" open><summary><b>Så hämtar du filerna</b></summary>
-<p style="margin:.5em 0 .2em"><b>Lärare – ditt eget språk</b></p><ol>
-<li>Gå till <b>drive.google.com</b> → <b>Snurra per språk</b>.</li>
-<li>Högerklicka på ditt språk → <b>Ladda ner</b>.</li>
-<li>Dra in filen du fick här ovanför (eller klicka <b>Välj filer</b> och välj den i Nedladdningar). Du behöver inte packa upp den.</li></ol>
-<p style="margin:.5em 0 .2em"><b>Chromebook</b> – utan nedladdning: klicka <b>Välj mapp</b> → <b>Google Drive</b> → Snurra per språk → ditt språk → <b>Ladda upp</b>/<b>Öppna</b>.</p>
-<p style="margin:.5em 0 .2em"><b>Chef eller många språk</b> – installera <b>Google Drive för datorn</b>, högerklicka på mappen Snurra → <b>Tillgänglig offline</b>. Klicka sedan <b>Välj mapp</b> här och välj <b>Snurra per språk</b> (på G: på PC). Uppdateringar kommer med av sig själva.</p>
-<p style="margin:.5em 0 .2em">Hanteraren <b>kontrollerar alltid att alla filer kom med</b> och säger till om något saknas.</p></details>
+<div id="drop">… eller dra och släpp zip-filen hit</div>
+<div class="how"><b>Så gör du</b><ol>
+<li>Öppna mappen <b>Snurra → Ladda ner</b> på driven.</li>
+<li>Klicka på ditt språk, till exempel <b>Tyska.zip</b> – eller <b>Alla språk.zip</b> – och välj <b>Ladda ner</b>.</li>
+<li>Klicka <b>Välj filer</b> här och välj zip-filen i <b>Nedladdningar</b>. Den behöver inte packas upp.</li>
+<li>Vänta tills det står <b>✓ Allt kom med</b>.</li></ol>
+<p class="muted" style="margin:.3em 0 0">Har du packat upp filerna i en mapp? Använd <b>Välj mapp</b>. Du kan lägga till fler språk efter hand.</p></div>
 <p id="found" class="muted"></p></div>
 <div class="step" id="s2" hidden><h2><span class="n">2</span>Språk</h2>
 <div class="tools"><input type="search" id="q" placeholder="Sök språk …"><button data-a="lang-none">Avmarkera alla</button></div><div class="grid" id="langs"></div></div>
@@ -115,8 +113,8 @@ async function zipEntries(file){
   const name=dec.decode(new Uint8Array(cd.buffer,p+46,nl));
   let x=p+46+nl;const xe=x+xl;while(x+4<=xe){const id=u16(cd,x),sz=u16(cd,x+2);if(id===1){let q=x+4;
     if(us===0xFFFFFFFF){us=big(cd,q);q+=8}if(cs===0xFFFFFFFF){cs=big(cd,q);q+=8}if(off===0xFFFFFFFF){off=big(cd,q)}}x+=4+sz}
-  p=xe+cl;const base=name.split('/').pop();
-  if(!base||!base.toLowerCase().endsWith('.pdf')||name.includes('__MACOSX'))continue;
+  p=xe+cl;const base=name.split(/[\\/]/).pop();
+  if(!base||!base.toLowerCase().endsWith('.pdf')||name.includes('__MACOSX')||base.startsWith('.'))continue;
   out.push({name:base,async arrayBuffer(){const h=new DataView(await file.slice(off,off+30).arrayBuffer());
    const st=off+30+u16(h,26)+u16(h,28),blob=file.slice(st,st+cs);if(method===0)return blob.arrayBuffer();
    if(method!==8)throw new Error('Okänd komprimering i zip');
