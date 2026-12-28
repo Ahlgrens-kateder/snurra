@@ -27,12 +27,16 @@ details{margin-top:6px}details ol{margin:6px 0 0 0}
 <header><h1>🎡 Snurra utskriftshanterare</h1><p>Välj språk och uppgifter, så sätts allt ihop till en enda PDF som du skriver ut på en gång. Fungerar i webbläsaren på PC, Mac och Chromebook.</p></header>
 <main>
 <div class="step"><h2><span class="n">1</span>Hämta Snurra-filerna</h2>
-<p class="muted">Välj PDF-filerna för de språk du behöver – eller hela mappen <b>Snurra per språk</b>. Filerna läses bara här i din webbläsare, inget skickas någonstans. Du kan lägga till fler språk efter hand.</p>
-<div class="tools"><label class="pick">📄 Välj filer<input type="file" id="files" accept=".pdf,application/pdf" multiple hidden></label>
+<p class="muted">Välj PDF-filerna för de språk du behöver, hela mappen <b>Snurra per språk</b> – eller en <b>zip</b> som du laddat ner från driven. Filerna läses bara här i din webbläsare, inget skickas någonstans. Du kan lägga till fler språk efter hand.</p>
+<div class="tools"><label class="pick">📄 Välj filer<input type="file" id="files" accept=".pdf,.zip,application/pdf,application/zip" multiple hidden></label>
 <label class="pick">📁 Välj mapp<input type="file" id="dir" webkitdirectory directory multiple hidden></label>
 <button id="clear">Börja om</button></div>
-<div id="drop">… eller dra och släpp filer eller mappar hit</div>
-<details class="muted"><summary><b>Chromebook – så gör du</b></summary><ol>
+<div id="drop">… eller dra och släpp filer, mappar eller en zip hit</div>
+<details class="muted" open><summary><b>Enklast: hämta från Google Drive som zip</b></summary><ol>
+<li>Gå till <b>drive.google.com</b> och mappen <b>Snurra per språk</b>.</li>
+<li>Högerklicka på ditt språk och välj <b>Ladda ner</b>. Vill du ha flera språk: håll <b>Ctrl</b> och klicka på dem först. Google packar dem till en zip-fil.</li>
+<li>Klicka <b>Välj filer</b> här och välj zip-filen i <b>Nedladdningar</b> – eller dra in den i rutan ovan. Den behöver inte packas upp.</li></ol></details>
+<details class="muted"><summary><b>Chromebook – välja direkt ur driven</b></summary><ol>
 <li>Klicka <b>Välj filer</b>.</li><li>Gå till <b>Google Drive</b> i fönstret som öppnas (även delade enheter).</li>
 <li>Öppna <b>Snurra per språk</b> och ditt språk. Tryck <b>Ctrl + A</b> för att markera alla filer och klicka <b>Öppna</b>.</li>
 <li>Vill du ha fler språk: klicka <b>Välj filer</b> igen.</li></ol></details>
@@ -75,7 +79,7 @@ const LIGHT=['Mordgåta','Konspiration','Berättelseslumpare 4-6'];
 let DB={};  // lang -> part -> File
 const $=s=>document.querySelector(s);
 function addFiles(list){let n=0;
- for(const f of list){const nm=(f.name||'').normalize('NFC'); if(!nm.toLowerCase().endsWith('.pdf'))continue;
+ for(const f of list){const nm=(f.name||'').normalize('NFC'); if(!nm.toLowerCase().endsWith('.pdf')||nm.startsWith('.'))continue;
   const k=nm.indexOf('_'); if(k<1)continue; const lang=nm.slice(0,k), part=nm.slice(k+1,-4);
   if(part==='Alla delar')continue; (DB[lang]=DB[lang]||{})[part]=f; n++; }
  render(n);}
@@ -93,8 +97,35 @@ function render(added){
  document.querySelectorAll('#langs input').forEach(i=>{if(keep.has(i.value)||mem.includes(i.value)){i.checked=true;i.closest('label').classList.add('on')}});
  document.querySelectorAll('#parts input').forEach(i=>{if(keepP.has(i.value)){i.checked=true;i.closest('label').classList.add('on')}});
  upd();}
-$('#files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-$('#dir').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+
+// --- zip-stöd: läser zip från Google Drive utan uppackning ---
+async function zipEntries(file){
+ const u32=(v,o)=>v.getUint32(o,true),u16=(v,o)=>v.getUint16(o,true),big=(v,o)=>Number(v.getBigUint64(o,true));
+ const tailLen=Math.min(file.size,65557),tail=new DataView(await file.slice(file.size-tailLen).arrayBuffer());
+ let e=-1;for(let i=tailLen-22;i>=0;i--)if(u32(tail,i)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('Inte en giltig zip-fil');
+ let n=u16(tail,e+10),cdSize=u32(tail,e+12),cdOff=u32(tail,e+16);
+ if(cdOff===0xFFFFFFFF||n===0xFFFF){const lo=e-20;if(lo>=0&&u32(tail,lo)===0x07064b50){const r=big(tail,lo+8);
+   const z=new DataView(await file.slice(r,r+56).arrayBuffer());n=big(z,32);cdSize=big(z,40);cdOff=big(z,48)}}
+ const cd=new DataView(await file.slice(cdOff,cdOff+cdSize).arrayBuffer()),dec=new TextDecoder('utf-8'),out=[];let p=0;
+ for(let k=0;k<n&&p+46<=cd.byteLength;k++){if(u32(cd,p)!==0x02014b50)break;
+  const method=u16(cd,p+10);let cs=u32(cd,p+20),us=u32(cd,p+24),off=u32(cd,p+42);const nl=u16(cd,p+28),xl=u16(cd,p+30),cl=u16(cd,p+32);
+  const name=dec.decode(new Uint8Array(cd.buffer,p+46,nl));
+  let x=p+46+nl;const xe=x+xl;while(x+4<=xe){const id=u16(cd,x),sz=u16(cd,x+2);if(id===1){let q=x+4;
+    if(us===0xFFFFFFFF){us=big(cd,q);q+=8}if(cs===0xFFFFFFFF){cs=big(cd,q);q+=8}if(off===0xFFFFFFFF){off=big(cd,q)}}x+=4+sz}
+  p=xe+cl;const base=name.split('/').pop();
+  if(!base||!base.toLowerCase().endsWith('.pdf')||name.includes('__MACOSX'))continue;
+  out.push({name:base,async arrayBuffer(){const h=new DataView(await file.slice(off,off+30).arrayBuffer());
+   const st=off+30+u16(h,26)+u16(h,28),blob=file.slice(st,st+cs);if(method===0)return blob.arrayBuffer();
+   if(method!==8)throw new Error('Okänd komprimering i zip');
+   return new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}})}
+ return out}
+async function addAny(list){const out=[];let zips=0,bad=0;
+ for(const f of list){if((f.name||'').toLowerCase().endsWith('.zip')){zips++;$('#found').textContent='Läser zip-filen …';
+   try{out.push(...await zipEntries(f))}catch(err){bad++}}else out.push(f)}
+ addFiles(out);if(bad)$('#found').innerHTML+=' <span style="color:#b00">'+bad+' zip-fil(er) gick inte att läsa – prova att ladda ner igen.</span>'}
+$('#files').onchange=async e=>{const l=[...e.target.files];e.target.value='';await addAny(l)};
+$('#dir').onchange=async e=>{const l=[...e.target.files];e.target.value='';await addAny(l)};
 $('#clear').onclick=()=>{DB={};render()};
 const dz=$('#drop');
 dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
@@ -102,7 +133,7 @@ async function walk(entry,out){if(entry.isFile){out.push(await new Promise(r=>en
 dz.ondrop=async e=>{e.preventDefault();dz.classList.remove('over');const out=[];
  const items=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
  if(items.length){for(const it of items)await walk(it,out)}else out.push(...e.dataTransfer.files);
- addFiles(out)};
+ await addAny(out)};
 document.addEventListener('change',e=>{if(e.target.closest('.grid'))e.target.closest('label').classList.toggle('on',e.target.checked);upd()});
 $('#q').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#langs label').forEach(l=>l.hidden=!l.dataset.l.includes(q))};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const g=b.dataset.a.startsWith('lang')?'#langs':'#parts';document.querySelectorAll(g+' input').forEach(i=>{i.checked=false;i.closest('label').classList.remove('on')});upd()});
