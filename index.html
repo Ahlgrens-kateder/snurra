@@ -22,27 +22,33 @@ details{margin-top:6px}details ol{margin:6px 0 0 0}
 @media print{body{background:#fff}header,.bar,main>.step:not(#preview),#preview h2,#preview .tools,#preview p{display:none!important}
  main{padding:0;max-width:none}#preview{box-shadow:none;padding:0;margin:0;border-radius:0}#pages{display:block}
  #pages .pg{border:0;box-shadow:none;break-after:page;width:auto;aspect-ratio:auto}#pages .pg.port{page:port;width:210mm;height:297mm}#pages .pg.land{page:land;width:297mm;height:210mm}}
-.how{background:#f3f6ff;border-radius:10px;padding:.6em .9em;margin-top:.6em}.how ol{margin:.3em 0 0 1.3em}.warn{background:#fff4e5;border:2px solid #f0a020;border-radius:10px;padding:.6em .9em;color:#5a3a00}.warn ul{margin:.4em 0 0 1.2em}.tag{font-size:11px;background:#fff7d6;border-radius:6px;padding:1px 6px;margin-left:4px;color:#7a5b00}
+[hidden]{display:none!important}.how{background:#f3f6ff;border-radius:10px;padding:.6em .9em;margin-top:.6em}.how ol{margin:.3em 0 0 1.3em}.warn{background:#fff4e5;border:2px solid #f0a020;border-radius:10px;padding:.6em .9em;color:#5a3a00}.warn ul{margin:.4em 0 0 1.2em}.tag{font-size:11px;background:#fff7d6;border-radius:6px;padding:1px 6px;margin-left:4px;color:#7a5b00}
 </style></head><body>
 <header><h1>🎡 Snurra utskriftshanterare</h1><p>Välj språk och uppgifter, så sätts allt ihop till en enda PDF som du skriver ut på en gång. Fungerar i webbläsaren på PC, Mac och Chromebook.</p></header>
 <main>
 <div class="step"><h2><span class="n">1</span>Hämta Snurra-filerna</h2>
 <p class="muted">Välj zip-filen för ditt språk som du laddat ner från driven. Filerna läses bara här i din webbläsare, inget skickas någonstans. Du kan lägga till fler språk efter hand.</p>
-<div class="tools"><label class="pick">📄 Välj filer<input type="file" id="files" accept=".pdf,.zip,application/pdf,application/zip" multiple hidden></label>
+<div class="tools"><label class="pick" id="pickF">📄 Välj filer<input type="file" id="files" accept=".pdf,.zip,application/pdf,application/zip" multiple hidden></label>
 <label class="pick">📁 Välj mapp<input type="file" id="dir" webkitdirectory directory multiple hidden></label>
 <button id="clear">Börja om</button></div>
+<div class="tools" id="againBox" hidden style="margin-top:.5em"><button class="big" id="again">↻ Öppna samma filer som förra gången</button><span id="againNames" class="muted"></span></div>
 <div id="drop">… eller dra och släpp zip-filen hit</div>
 <div class="how"><b>Så gör du</b><ol>
 <li>Öppna mappen <b>Snurra → Ladda ner</b> på driven.</li>
 <li>Klicka på ditt språk, till exempel <b>Tyska.zip</b> – eller <b>Alla språk.zip</b> – och välj <b>Ladda ner</b>.</li>
 <li>Klicka <b>Välj filer</b> här och välj zip-filen i <b>Nedladdningar</b>. Den behöver inte packas upp.</li>
 <li>Vänta tills det står <b>✓ Allt kom med</b>.</li></ol>
+<ul class="muted" style="margin:.3em 0 0 1.2em">
+<li><b>Alla språk.zip</b> är stor (ca 1,8 GB). Google säger att filen inte kan sökas igenom efter virus – klicka <b>Ladda ner ändå</b>.</li>
+<li>Hittar du inte filen? Den syns i webbläsarens nedladdningar (pilen uppe till höger) direkt efter nedladdningen.</li>
+<li><b>Nästa gång</b> behöver du inte ladda ner igen: klicka <b>↻ Öppna samma filer som förra gången</b>.</li>
+<li>Efter <b>månadsuppdateringen</b>: ladda ner en ny zip. Hanteraren säger till om din fil är gammal.</li></ul>
 <p class="muted" style="margin:.3em 0 0">Har du packat upp filerna i en mapp? Använd <b>Välj mapp</b>. Du kan lägga till fler språk efter hand.</p></div>
 <p id="found" class="muted"></p></div>
 <div class="step" id="s2" hidden><h2><span class="n">2</span>Språk</h2>
 <div class="tools"><input type="search" id="q" placeholder="Sök språk …"><button data-a="lang-none">Avmarkera alla</button></div><div class="grid" id="langs"></div></div>
 <div class="step" id="s3" hidden><h2><span class="n">3</span>Uppgifter</h2>
-<div class="tools"><button data-a="part-none">Avmarkera alla</button></div><div class="grid" id="parts"></div></div>
+<div class="tools"><button id="partAll">Markera alla</button><button data-a="part-none">Avmarkera alla</button></div><div class="grid" id="parts"></div></div>
 <div class="step" id="s4" hidden><h2><span class="n">4</span>Inställningar</h2><div class="opt">
 <label class="c"><input type="checkbox" id="light" checked> Ljusa versioner av mörka snurror (sparar toner)</label>
 <label class="c"><input type="checkbox" id="duplex" checked> Dubbelsidigt – varje uppgift börjar på nytt papper</label>
@@ -86,7 +92,7 @@ function check(L){const bad=[];let ok=0,tot=0;for(const l of L){const e=EXPECT.M
 function render(added){
  const keep=new Set(sel('#langs')), keepP=new Set(sel('#parts'));
  const L=Object.keys(DB).sort((a,b)=>a.localeCompare(b,'sv')); const nf=L.reduce((a,l)=>a+Object.keys(DB[l]).length,0);
- const ck=check(L);$('#found').innerHTML=L.length?(ck.bad.length?`<div class="warn"><b>⚠ Allt kom inte med.</b> ${ck.ok} av ${ck.tot} filer finns. Hämta språket igen och lägg till det här – det som redan finns ligger kvar.<ul>${ck.bad.map(b=>`<li><b>${b.l}</b>: ${b.h} av ${b.n} – saknas: ${b.miss.map(p=>NICE[p]||p).join(', ')}</li>`).join('')}</ul></div>`:`<span class="ok">✓ Allt kom med: ${L.length} språk, ${nf} filer</span>`):(added===0?'Hittade inga Snurra-filer. Filerna ska heta till exempel <i>Tyska_Basic.pdf</i>.':'');
+ const ck=check(L);$('#found').innerHTML=L.length?(ck.bad.length?`<div class="warn"><b>⚠ Allt kom inte med.</b> ${ck.ok} av ${ck.tot} filer finns. Har materialet uppdaterats? Ladda ner en ny zip från driven och välj den här – det som redan finns ligger kvar.<ul>${ck.bad.map(b=>`<li><b>${b.l}</b>: ${b.h} av ${b.n} – saknas: ${b.miss.map(p=>NICE[p]||p).join(', ')}</li>`).join('')}</ul></div>`:`<span class="ok">✓ Allt kom med: ${L.length} språk, ${nf} filer</span>`):(added===0?'Hittade inga Snurra-filer. Filerna ska heta till exempel <i>Tyska_Basic.pdf</i>.':'');
  ['#s2','#s3','#s4'].forEach(s=>$(s).hidden=!L.length); if(!L.length){upd();return}
  $('#langs').innerHTML=L.map(l=>`<label class="c" data-l="${l.toLowerCase()}"><input type="checkbox" value="${l}">${l}</label>`).join('');
  const ps=new Set(); L.forEach(l=>Object.keys(DB[l]).forEach(p=>{if(!p.endsWith(' utskriftsvänlig'))ps.add(p)}));
@@ -127,6 +133,24 @@ async function addAny(list){const out=[];let zips=0,bad=0;
 $('#files').onchange=async e=>{const l=[...e.target.files];e.target.value='';await addAny(l)};
 $('#dir').onchange=async e=>{const l=[...e.target.files];e.target.value='';await addAny(l)};
 $('#clear').onclick=()=>{DB={};render()};
+// --- minns valda filer till nästa gång (Chrome, Edge, Chromebook) ---
+const canFS='showOpenFilePicker' in window;
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('snurraFiler',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function getH(){try{const db=await idb();return await new Promise(r=>{const q=db.transaction('h').objectStore('h').get('last');q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})}catch(e){return[]}}
+async function putH(hs){try{const db=await idb();db.transaction('h','readwrite').objectStore('h').put(hs,'last')}catch(e){}}
+async function showAgain(){const hs=await getH();$('#againBox').hidden=!hs.length;$('#againNames').textContent=hs.length?' '+hs.map(h=>h.name).join(', '):''}
+if(canFS){$('#pickF').addEventListener('click',async e=>{e.preventDefault();let hs;
+  try{hs=await window.showOpenFilePicker({multiple:true,startIn:'downloads',types:[{description:'Snurra-filer (zip eller PDF)',accept:{'application/zip':['.zip'],'application/pdf':['.pdf']}}]})}catch(err){return}
+  const files=[];for(const h of hs)files.push(await h.getFile());
+  const old=await getH();const keep=old.filter(o=>!hs.some(h=>h.name===o.name));await putH([...keep,...hs].slice(-80));
+  await addAny(files);showAgain()});
+ $('#again').onclick=async()=>{const hs=await getH(),files=[],gone=[];
+  for(const h of hs){try{if((await h.queryPermission({mode:'read'}))!=='granted'&&(await h.requestPermission({mode:'read'}))!=='granted')continue;files.push(await h.getFile())}catch(err){gone.push(h.name)}}
+  if(gone.length){await putH(hs.filter(h=>!gone.includes(h.name)));}
+  await addAny(files);if(gone.length)$('#found').innerHTML+=` <span style="color:#b00">Hittade inte ${gone.join(', ')} – ladda ner igen från driven.</span>`;showAgain()};
+ showAgain();}
+
+
 const dz=$('#drop');
 dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');
 async function walk(entry,out){if(entry.isFile){out.push(await new Promise(r=>entry.file(r)))}else if(entry.isDirectory){const rd=entry.createReader();let batch;do{batch=await new Promise(r=>rd.readEntries(r));for(const x of batch)await walk(x,out)}while(batch.length)}}
@@ -137,6 +161,7 @@ dz.ondrop=async e=>{e.preventDefault();dz.classList.remove('over');const out=[];
 document.addEventListener('change',e=>{if(e.target.closest('.grid'))e.target.closest('label').classList.toggle('on',e.target.checked);upd()});
 $('#q').oninput=e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('#langs label').forEach(l=>l.hidden=!l.dataset.l.includes(q))};
 document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const g=b.dataset.a.startsWith('lang')?'#langs':'#parts';document.querySelectorAll(g+' input').forEach(i=>{i.checked=false;i.closest('label').classList.remove('on')});upd()});
+document.addEventListener('click',e=>{if(e.target.id==='partAll'){document.querySelectorAll('#parts input').forEach(i=>{i.checked=true;i.closest('label').classList.add('on')});upd()}});
 const sel=g=>[...document.querySelectorAll(g+' input:checked')].map(i=>i.value);
 function plan(){const L=sel('#langs'),P=sel('#parts'),light=$('#light').checked,items=[],miss=[];
  const pick=(l,p)=>{const d=DB[l]||{};if(light&&LIGHT.includes(p)&&d[p+' utskriftsvänlig'])return d[p+' utskriftsvänlig'];return d[p]};
