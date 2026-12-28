@@ -15,6 +15,13 @@ input[type=search]{font:inherit;padding:8px 12px;border:1px solid #ccd;border-ra
 .pick{display:inline-flex;align-items:center;gap:6px;background:#3a86ff;color:#fff;font-weight:700;border-radius:9px;padding:9px 16px;cursor:pointer}.pick:hover{background:#2f6fd6}
 #drop{border:2px dashed #b8c2d8;border-radius:12px;padding:16px;text-align:center;color:#667;margin:4px 0 8px}#drop.over{background:#eef2ff;border-color:#3a86ff}
 details{margin-top:6px}details ol{margin:6px 0 0 0}
+#pages{display:flex;flex-wrap:wrap;gap:10px}#pages .pg{background:#fff;border:1px solid #ccd;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#pages .pg.port{width:150px;aspect-ratio:210/297}#pages .pg.land{width:212px;aspect-ratio:297/210}#pages img{width:100%;height:100%;display:block;object-fit:contain}
+#pages iframe{width:100%;height:75vh;border:1px solid #ccd;border-radius:8px}
+@page port{size:A4 portrait;margin:0}@page land{size:A4 landscape;margin:0}
+@media print{body{background:#fff}header,.bar,main>.step:not(#preview),#preview h2,#preview .tools,#preview p{display:none!important}
+ main{padding:0;max-width:none}#preview{box-shadow:none;padding:0;margin:0;border-radius:0}#pages{display:block}
+ #pages .pg{border:0;box-shadow:none;break-after:page;width:auto;aspect-ratio:auto}#pages .pg.port{page:port;width:210mm;height:297mm}#pages .pg.land{page:land;width:297mm;height:210mm}}
 .tag{font-size:11px;background:#fff7d6;border-radius:6px;padding:1px 6px;margin-left:4px;color:#7a5b00}
 </style></head><body>
 <header><h1>🎡 Snurra utskriftshanterare</h1><p>Välj språk och uppgifter, så sätts allt ihop till en enda PDF som du skriver ut på en gång. Fungerar i webbläsaren på PC, Mac och Chromebook.</p></header>
@@ -38,6 +45,10 @@ details{margin-top:6px}details ol{margin:6px 0 0 0}
 <label class="c"><input type="checkbox" id="light" checked> Ljusa versioner av mörka snurror (sparar toner)</label>
 <label class="c"><input type="checkbox" id="duplex" checked> Dubbelsidigt – varje uppgift börjar på nytt papper</label>
 <label class="c">Ordning: <select id="order"><option value="lang">Språk för språk</option><option value="part">Uppgift för uppgift</option></select></label></div></div>
+<div class="step" id="preview" hidden><h2><span class="n">5</span>Förhandsvisning <span id="pvinfo" class="muted" style="font-weight:400"></span></h2>
+<div class="tools"><button class="big" id="printbtn">🖨️ Skriv ut</button></div>
+<p class="muted">Kontrollera sidorna nedan och klicka <b>Skriv ut</b>. Välj gärna dubbelsidigt i utskriftsfönstret.</p>
+<div id="pages"></div></div>
 </main>
 <div class="bar"><span id="sum" class="muted">Hämta filerna först.</span><button class="big" id="go" disabled>Skapa utskrift</button><span id="out"></span></div>
 <script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
@@ -103,15 +114,27 @@ function plan(){const L=sel('#langs'),P=sel('#parts'),light=$('#light').checked,
 function save(){try{localStorage.setItem('snurraLangs',JSON.stringify(sel('#langs')));localStorage.setItem('snurraOpt',JSON.stringify({light:$('#light').checked,duplex:$('#duplex').checked,order:$('#order').value}))}catch(e){}}
 function upd(){if(Object.keys(DB).length)save();const {items,miss}=plan();$('#go').disabled=!items.length;$('#out').innerHTML='';
  $('#sum').innerHTML=items.length?`<b>${items.length}</b> uppgifter valda`+(miss.length?` · <span title="${miss.join('\n')}">${miss.length} finns inte för valt språk</span>`:''):(Object.keys(DB).length?'Välj minst ett språk och en uppgift.':'Hämta filerna först.')}
-$('#go').onclick=async()=>{const {items}=plan();const b=$('#go');b.disabled=true;
- try{const out=await PDFLib.PDFDocument.create();
+function jpegOf(page){try{const N=PDFLib.PDFName,res=page.node.Resources();if(!res)return null;const xo=res.lookup(N.of('XObject'));if(!xo)return null;
+ for(const k of xo.keys()){const st=xo.lookup(k);if(!st||!st.dict||!st.contents)continue;const f=String(st.dict.get(N.of('Filter'))||'');if(f.includes('DCTDecode'))return st.contents}}catch(e){}return null}
+let urls=[];
+$('#go').onclick=async()=>{const {items}=plan();const b=$('#go');b.disabled=true;urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+ const pv=$('#pages');pv.innerHTML='';let canPreview=true;
+ try{const out=await PDFLib.PDFDocument.create();const dup=$('#duplex').checked;
+  const addPv=(w,h,jpg)=>{const land=w>h;const d=document.createElement('div');d.className='pg '+(land?'land':'port');
+   if(jpg){const u=URL.createObjectURL(new Blob([jpg],{type:'image/jpeg'}));urls.push(u);d.innerHTML=`<img src="${u}" alt="">`}else if(jpg===null)canPreview=false;
+   pv.appendChild(d)};
   for(let k=0;k<items.length;k++){b.textContent=`Sätter ihop ${k+1}/${items.length} …`;
-   const src=await PDFLib.PDFDocument.load(await items[k].arrayBuffer());const pg=await out.copyPages(src,src.getPageIndices());pg.forEach(p=>out.addPage(p));
-   if($('#duplex').checked&&pg.length%2){const s=pg[pg.length-1].getSize();out.addPage([s.width,s.height])}}
-  const url=URL.createObjectURL(new Blob([await out.save()],{type:'application/pdf'}));
-  $('#out').innerHTML=`<a href="${url}" target="_blank">Öppna och skriv ut (${out.getPageCount()} sidor)</a><a href="${url}" download="Snurra utskrift.pdf">Spara PDF</a>`;
-  }
+   const src=await PDFLib.PDFDocument.load(await items[k].arrayBuffer());
+   src.getPages().forEach(p=>{const {width,height}=p.getSize();addPv(width,height,jpegOf(p))});
+   const pg=await out.copyPages(src,src.getPageIndices());pg.forEach(p=>out.addPage(p));
+   if(dup&&pg.length%2){const s=pg[pg.length-1].getSize();out.addPage([s.width,s.height]);addPv(s.width,s.height,undefined)}}
+  const url=URL.createObjectURL(new Blob([await out.save()],{type:'application/pdf'}));urls.push(url);
+  $('#out').innerHTML=`<a href="${url}" download="Snurra utskrift.pdf">Spara PDF</a>`;
+  $('#pvinfo').textContent=`${out.getPageCount()} sidor`;
+  if(canPreview){$('#preview').hidden=false;$('#preview').scrollIntoView({behavior:'smooth'})}
+  else{$('#preview').hidden=false;pv.innerHTML=`<iframe src="${url}" title="Förhandsvisning"></iframe>`;$('#printbtn').onclick=()=>{try{pv.querySelector('iframe').contentWindow.print()}catch(e){window.open(url,'_blank')}}}}
  catch(err){$('#out').textContent='Något gick fel: '+err.message}
  b.textContent='Skapa utskrift';b.disabled=false};
+$('#printbtn').onclick=()=>window.print();
 $('#light').onchange=$('#order').onchange=$('#duplex').onchange=upd;
 </script></body></html>
