@@ -34,6 +34,7 @@ button{font:inherit;font-weight:800;background:#1d1a2b;color:#fff;border:0;borde
 <input id="in" placeholder="https://drive.google.com/drive/folders/…">
 <button id="mk">Skapa länk</button>
 <div id="out"></div><button id="cp" hidden>Kopiera länken</button></details>
+<p style="text-align:center;font-size:13px;opacity:.7;margin-top:18px">© 2026 Ahlgrens kateder</p>
 </footer>
 <script>
 const idOf=s=>{const m=String(s||'').match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/|open\?id=)([\w-]{10,})/);return m?m[1]:(/^[\w-]{10,}$/.test(s||'')?s:null)};
