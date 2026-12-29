@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snurra special – återkoppling</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#f3f7f4;color:#1f2430}
+header{background:linear-gradient(90deg,#2a9d55,#3a86ff);color:#fff;padding:22px 20px}
+header a{color:#fff;opacity:.9;text-decoration:none;font-weight:600;font-size:14px}
+h1{margin:6px 0 4px;font-size:28px}header p{margin:0;opacity:.95}
+main{max-width:720px;margin:0 auto;padding:18px}
+.card{background:#fff;border-radius:14px;padding:16px 18px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.card h2{font-size:17px;margin:0 0 8px}.hint{color:#666;font-size:14px;margin:0 0 8px}
+label.o{display:flex;align-items:center;gap:8px;padding:9px 10px;border:2px solid #e3e7ef;border-radius:10px;margin:6px 0;cursor:pointer;font-size:16px}
+label.o:has(input:checked){border-color:#2a9d55;background:#eaf7ee}
+.scale{display:flex;gap:8px}.scale label{flex:1;text-align:center;padding:12px 0;border:2px solid #e3e7ef;border-radius:10px;cursor:pointer;font-weight:700;font-size:18px}
+.scale input{display:none}.scale label:has(input:checked){border-color:#2a9d55;background:#2a9d55;color:#fff}
+textarea,input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px;border:2px solid #e3e7ef;border-radius:10px}
+textarea{min-height:110px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}button{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:999px;padding:13px 22px;cursor:pointer;background:#2a9d55;color:#fff}
+button.sec{background:#1d1a2b}#msg{margin-top:10px;font-weight:600}
+</style></head><body>
+<header><a href="../">← Snurra start</a><h1>Hur har det gått med Snurra?</h1><p>5 frågor, ungefär 5 minuter. Skriv inga elevnamn.</p></header>
+<main><form id="f">
+<div class="card"><h2>1. Hur ofta har du använt Snurra de senaste veckorna?</h2>
+<label class="o"><input type="radio" name="q1" value="Inte alls">Inte alls</label>
+<label class="o"><input type="radio" name="q1" value="Någon gång">Någon gång</label>
+<label class="o"><input type="radio" name="q1" value="Varje vecka">Varje vecka</label>
+<label class="o"><input type="radio" name="q1" value="Flera gånger i veckan">Flera gånger i veckan</label></div>
+<div class="card"><h2>2. Hjälpte Snurra eleverna att komma igång?</h2><p class="hint">1 = inte alls · 5 = mycket</p>
+<div class="scale"><label><input type="radio" name="q2" value="1">1</label><label><input type="radio" name="q2" value="2">2</label><label><input type="radio" name="q2" value="3">3</label><label><input type="radio" name="q2" value="4">4</label><label><input type="radio" name="q2" value="5">5</label></div></div>
+<div class="card"><h2>3. Vad använde du mest?</h2><p class="hint">Välj gärna flera.</p>
+<label class="o"><input type="checkbox" name="q3" value="3D-snurran">3D-snurran</label>
+<label class="o"><input type="checkbox" name="q3" value="Digitala snurran">Digitala snurran</label>
+<label class="o"><input type="checkbox" name="q3" value="Tärningar">Tärningar</label>
+<label class="o"><input type="checkbox" name="q3" value="Personkort">Personkort</label>
+<label class="o"><input type="checkbox" name="q3" value="Utskrivna uppgifter">Utskrivna uppgifter</label></div>
+<div class="card"><h2>4. Beskriv en situation där en elev fastnade. Vad hände när ni använde Snurra?</h2><textarea name="q4"></textarea></div>
+<div class="card"><h2>5. Vilket problem vill du att nästa snurra eller uppgift löser?</h2><textarea name="q5"></textarea></div>
+<div class="card"><h2>Får jag citera det du skrivit?</h2>
+<label class="o"><input type="radio" name="cit" value="Ja, med namn och titel">Ja, med namn och titel</label>
+<label class="o"><input type="radio" name="cit" value="Ja, anonymt">Ja, anonymt</label>
+<label class="o"><input type="radio" name="cit" value="Nej">Nej</label>
+<h2 style="margin-top:12px">Namn, skola och e-post <span class="hint">(frivilligt)</span></h2><input type="text" name="vem"></div>
+<div class="card"><p class="hint">Svaren skickas som ett mejl från ditt eget e-postprogram till ahlgrenskateder@gmail.com. Inget sparas på den här sidan.</p>
+<div class="btns"><button type="submit">Skicka svaren</button><button type="button" class="sec" id="cp">Kopiera svaren</button></div><div id="msg"></div></div>
+</form></main>
+<script>
+const TO='ahlgrenskateder@gmail.com',f=document.getElementById('f');
+function text(){const d=new FormData(f),g=k=>d.getAll(k).join(', ')||'–';
+ return 'Snurra special – återkoppling\n\n1. Hur ofta: '+g('q1')+'\n2. Kom igång (1–5): '+g('q2')+'\n3. Använde mest: '+g('q3')+'\n\n4. Situation:\n'+g('q4')+'\n\n5. Nästa problem att lösa:\n'+g('q5')+'\n\nCitat: '+g('cit')+'\nAvsändare: '+g('vem')}
+f.onsubmit=e=>{e.preventDefault();location.href='mailto:'+TO+'?subject='+encodeURIComponent('Snurra special – återkoppling')+'&body='+encodeURIComponent(text());
+ document.getElementById('msg').textContent='Öppnades inget mejl? Klicka "Kopiera svaren" och klistra in dem i ett mejl till '+TO+'.'};
+document.getElementById('cp').onclick=async()=>{const m=document.getElementById('msg');try{await navigator.clipboard.writeText(text());m.textContent='Kopierat ✓ Klistra in i ett mejl till '+TO+'.'}catch(e){m.textContent='Markera och kopiera: '+TO}};
+</script></body></html>
