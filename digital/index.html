@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Digital snurra</title>
+<meta name="claude:search" content="Digital snurra med fyra ringar, tärningar, personkort och Gissa vem. Man väljer en uppgift och ett språk, snurrar och läser vad symbolerna betyder på språket med svenska under. Gul bakgrund med färgade ringar.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Open+Sans:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -83,7 +84,21 @@ h2{font-size:18px;font-weight:900;margin:14px 0 6px}
 .hist{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:0;font-size:15px}
 .hist li{background:var(--soft);border-radius:12px;padding:4px 10px}
 </style>
+<style>
+.pick{display:flex;flex-wrap:wrap;gap:10px 14px;margin-bottom:14px}
+.pick label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:14px}
+.pick select{min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:var(--card);color:inherit;max-width:100%}
+.rr{align-items:center}
+.tx{flex:1;min-width:0;text-align:left}.tx [dir=rtl]{text-align:left}
+.tx .th{display:block;font-size:13px;font-weight:700;opacity:.7;text-transform:none}
+.tx .tt{display:block;font-size:clamp(18px,2.2vw,24px);font-weight:800;line-height:1.2;unicode-bidi:plaintext}
+.tx .ts{display:block;font-size:14px;opacity:.75;margin-top:2px}
+</style>
 <section aria-live="polite">
+  <div class="pick">
+    <label>Uppgift <select id="task"><option value="">Bara symboler</option><option value="berattelse">Berättelse</option><option value="b46">Berättelse 4–6</option><option value="ord">Ord och meningar</option><option value="mord">Mordgåta</option><option value="fixa">Fixa</option><option value="kons">Konspiration</option><option value="cringe">Cringe</option><option value="hist">Historia</option></select></label>
+    <label>Språk <select id="lang"></select></label>
+  </div>
   <div class="res" id="res"></div>
   <div class="opts">
     <button class="tb" id="dbl" aria-pressed="false">Dubbla ringar: av</button>
@@ -284,15 +299,46 @@ S.rot.forEach((rw,w)=>rw.forEach((r,k)=>G[w][k].setAttribute('transform',`rotate
 fitLabels(); try{document.fonts&&document.fonts.load("700 10px 'Open Sans'").then(fitLabels);document.fonts&&document.fonts.ready.then(fitLabels);}catch(e){}
 const setRot=(w,k,r)=>G[w][k].setAttribute('transform',`rotate(${r})`);
 
-$('res').innerHTML=RINGS.map((R,k)=>`<div class="rr"><span class="sw" style="background:${R.col}" id="sym0${k}" aria-label="${R.name}">–</span><span class="sw" style="background:${R.col}" id="sym1${k}" aria-label="${R.name}, andra">–</span></div>`).join('');
+$('res').innerHTML=RINGS.map((R,k)=>`<div class="rr"><span class="sw" style="background:${R.col}" id="sym0${k}" aria-label="${R.name}">–</span><span class="sw" style="background:${R.col}" id="sym1${k}" aria-label="${R.name}, andra">–</span><div class="tx" id="tx${k}"></div></div>`).join('');
 const val=(w,k)=>S.spun||S.lock[k]?RINGS[k].labs[S.idx[w][k]]:'–';
 function show(){
   RINGS.forEach((R,k)=>{for(const w of [0,1]){const e=$('sym'+w+k),t=val(w,k);e.textContent=t;e.className='sw'+(t.length>3?' l3':t.length>2?' l2':'');e.hidden=w===1&&!S.dbl;}});
   $('w1').hidden=!S.dbl; $('wheels').classList.toggle('dbl',S.dbl); $('vS').classList.toggle('dbl',S.dbl);
   $('dbl').setAttribute('aria-pressed',S.dbl); $('dbl').textContent=S.dbl?'Dubbla ringar: på':'Dubbla ringar: av';
+  showText();
   $('hist').innerHTML=S.hist.length?S.hist.map(h=>`<li>${h}</li>`).join(''):'<li>Inga än</li>';
   $('ljud').textContent=S.sound?'Ljud på':'Ljud av'; $('ljud').setAttribute('aria-pressed',S.sound);
 }
+
+
+// ---------- uppgift och språk ----------
+const LANGS=[["Albanska","albanska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Amhariska","amhariska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Arabiska","arabiska",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Armeniska","armeniska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Assyriska (sureth)","assyriska-sureth",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Azerbajdzjanska","azerbajdzjanska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Bosniska","bosniska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Bulgariska","bulgariska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Danska","danska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Dari","dari",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Engelska","engelska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Estniska","estniska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Filippinska","filippinska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Finska","finska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Franska","franska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Georgiska","georgiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Grekiska","grekiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Hebreiska","hebreiska",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Hindi","hindi",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Isländska","islandska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Italienska","italienska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Japanska","japanska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Jiddisch","jiddisch",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Kinesiska (mandarin)","kinesiska-mandarin",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Koreanska","koreanska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Kroatiska","kroatiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Kurdiska (kurmanji)","kurdiska-kurmanji",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Kurdiska (sorani)","kurdiska-sorani",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Lettiska","lettiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Litauiska","litauiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Lulesamiska","lulesamiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Makedonska","makedonska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Meänkieli","meankieli",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Mongoliska","mongoliska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Nederländska","nederlandska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Nepali","nepali",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Norska","norska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Nyanja","nyanja",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Oromo","oromo",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Pashto","pashto",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Persiska","persiska",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Pitesamiska","pitesamiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Polska","polska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Portugisiska","portugisiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Punjabi","punjabi",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Resanderomani","resanderomani",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Romani arli","romani-arli",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Romani chib (kalderash)","romani-chib-kalderash",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Romani kale","romani-kale",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Romani lovari","romani-lovari",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Rumänska","rumanska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Ryska","ryska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Samiska (nordsamiska)","samiska-nordsamiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Serbiska","serbiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Slovakiska","slovakiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Somaliska","somaliska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Spanska","spanska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Svenska","svenska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Swahili","swahili",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Sydsamiska","sydsamiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Syrianska (turoyo)","syrianska-turoyo",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Tamil","tamil",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Thailändska","thailandska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Tigrinja","tigrinja",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Tjeckiska","tjeckiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Tjetjenska","tjetjenska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Turkiska","turkiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Tyska","tyska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Ukrainska","ukrainska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Umesamiska","umesamiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Ungerska","ungerska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Urdu","urdu",1,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]],["Vietnamesiska","vietnamesiska",0,["b46","berattelse","cringe","fixa","hist","kons","mord","ord"]]];
+const DATA={}; let T={task:'',lang:'Svenska'};
+try{const s=JSON.parse(localStorage.getItem('snurraTask')||'null'); if(s){T.task=s.task||'';T.lang=s.lang||'Svenska';}}catch(e){}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const info=n=>LANGS.find(l=>l[0]===n)||LANGS.find(l=>l[0]==='Svenska');
+$('lang').innerHTML=LANGS.map(l=>`<option value="${esc(l[0])}">${esc(l[0])}</option>`).join('');
+$('lang').value=info(T.lang)[0]; $('task').value=T.task;
+async function load(n){const i=info(n); if(DATA[i[0]]) return DATA[i[0]];
+  try{const r=await fetch('data/'+i[1]+'.json'); DATA[i[0]]=await r.json();}catch(e){DATA[i[0]]=null;} return DATA[i[0]];}
+function showText(){
+  const t=T.task, L=info(T.lang), d=DATA[L[0]], sv=DATA['Svenska'];
+  RINGS.forEach((R,k)=>{const el=$('tx'+k); if(!el) return;
+    if(!t){el.innerHTML='';return;}
+    if(!d||!d[t]){el.innerHTML='<span class="ts">Laddar …</span>';return;}
+    const ws=S.dbl?[0,1]:[0], spun=S.spun||S.lock[k];
+    const head=d[t].h&&d[t].h[k]?d[t].h[k]:'';
+    const txt=spun?ws.map(w=>d[t].r[k][S.idx[w][k]]).join(' / '):'–';
+    const svt=spun&&!(t==='hist'&&k===0)&&L[0]!=='Svenska'&&sv&&sv[t]?ws.map(w=>{const i=S.idx[w][k],o=sv.sub&&sv.sub[t]&&sv.sub[t][k+','+i];return o||sv[t].r[k][i];}).join(' / '):'';
+    const dir=L[2]?' dir="rtl"':'';
+    el.innerHTML=(head?`<span class="th"${dir}>${esc(head)}</span>`:'')+`<span class="tt"${dir}>${esc(txt)}</span>`+(svt?`<span class="ts">${esc(svt)}</span>`:'');
+  });
+}
+async function change(){T.task=$('task').value;T.lang=$('lang').value;
+  try{localStorage.setItem('snurraTask',JSON.stringify(T))}catch(e){}
+  showText(); if(T.task){await load('Svenska'); await load(T.lang); showText();}}
+$('task').addEventListener('change',change); $('lang').addEventListener('change',change);
+if(T.task) change();
 
 // ljud
 let ac=null;
