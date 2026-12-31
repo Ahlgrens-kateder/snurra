@@ -257,12 +257,13 @@ table.tv{border-collapse:separate;border-spacing:4px;font-weight:900;font-size:1
   <div class="mode" style="justify-content:center;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
     <button class="tb" id="ospin">Snurra fram ett ordspråk</button>
     <label class="glab">Språk <select id="olang"></select></label>
+    <label class="glab">Ordagrant på <select id="otr"><option value="">svenska</option></select></label>
     <button class="tb" id="oshow" aria-pressed="false">Visa betydelse</button>
     <button class="tb" id="ogridb" aria-pressed="false">Alla ordspråk</button>
   </div>
   <div class="okort" id="okort" aria-live="polite"></div>
   <div class="ogrid" id="ogrid" hidden></div>
-  <p class="onote">Gissa först vad ordspråket betyder utifrån den ordagranna översättningen. Klicka sedan på det suddiga för att se betydelsen. Finns det ett liknande ordspråk på ditt språk? Ordspråken granskas fortfarande av modersmålstalare.</p>
+  <p class="onote">Gissa först vad ordspråket betyder utifrån den ordagranna översättningen – på svenska eller på ett annat språk. Klicka sedan på det suddiga för att se betydelsen. Finns det ett liknande ordspråk på ditt språk? Ordspråken granskas fortfarande av modersmålstalare.</p>
 </section>
 </main>
 
@@ -699,13 +700,18 @@ setMode(1);
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-let D=[],cur=0;
+let D=[],F=[],cur=0,tr='';
+function litRow(r){
+  const f=F.find(x=>x.k===tr); const same=f&&(r.l===f.k||(f.k==='Persiska'&&r.l==='Dari'));
+  if(!f||same||!r.tr||!r.tr[tr]) return `<dl dir="ltr"><div><dt>Ordagrant på svenska</dt><dd>${esc(r.lit)}</dd></div>`;
+  return `<dl dir="ltr"><div><dt>Ordagrant på ${esc(f.l.toLowerCase())}</dt><dd dir="${f.rtl?'rtl':'ltr'}" style="${f.rtl?'font-family:system-ui,Segoe UI,Tahoma,sans-serif;text-align:right':''}">${esc(r.tr[tr])}</dd></div>`;
+}
 const esc=t=>(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function card(){
   const r=D[cur]; if(!r) return; const show=$('oshow').getAttribute('aria-pressed')==='true';
   const k=$('okort'); k.dir=r.rtl?'rtl':'ltr';
   k.innerHTML=`<span class="ol" dir="ltr">${esc(r.l)}</span><p class="oo" lang="">${esc(r.o)}</p>`+(r.u?`<p class="ou" dir="ltr">${esc(r.u)}</p>`:'')+
-  `<dl dir="ltr"><div><dt>Ordagrant på svenska</dt><dd>${esc(r.lit)}</dd></div>`+
+  litRow(r)+
   `<div><dt>Vad betyder det?</dt><dd class="dold${show?' vis':''}" tabindex="0" role="button" aria-label="Visa betydelsen">${esc(r.m)}</dd></div>`+
   (r.sv?`<div><dt>Liknande på svenska</dt><dd class="dold${show?' vis':''}" tabindex="0" role="button" aria-label="Visa svenskt ordspråk">${esc(r.sv)}</dd></div>`:'')+`</dl>`;
   $('olang').value=cur;
@@ -722,7 +728,10 @@ $('ospin').addEventListener('click',()=>{
   const t=setInterval(()=>{let x; do{x=Math.floor(Math.random()*D.length)}while(x===cur&&D.length>1); cur=x; card();
     if(++n>=steps){clearInterval(t);b.disabled=false;}},70+n*4);
 });
-fetch('data/ordsprak.json').then(r=>r.json()).then(d=>{D=d;
+fetch('data/ordsprak.json').then(r=>r.json()).then(d=>{D=d.rader||d;F=d.forkl||[];
+  $('otr').innerHTML+=F.map(f=>`<option value="${f.k}">${esc(f.l.toLowerCase())}</option>`).join('');
+  try{tr=localStorage.getItem('snurraOrdTr')||''}catch(e){} if(!F.some(f=>f.k===tr)) tr=''; $('otr').value=tr;
+  $('otr').addEventListener('change',e=>{tr=e.target.value;try{localStorage.setItem('snurraOrdTr',tr)}catch(e){};card();});
   $('olang').innerHTML=D.map((r,i)=>`<option value="${i}">${esc(r.l)}</option>`).join('');
   $('ogrid').innerHTML=D.map((r,i)=>`<button type="button" dir="${r.rtl?'rtl':'ltr'}"><b dir="ltr">${esc(r.l)}</b><span>${esc(r.o)}</span></button>`).join('');
   $('ogrid').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; cur=[...$('ogrid').children].indexOf(b); card(); $('okort').scrollIntoView({behavior:'smooth',block:'center'});});
